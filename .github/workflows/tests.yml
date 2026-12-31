@@ -1,0 +1,35 @@
+# After every push, a fresh computer at GitHub runs the same commands as in the README.
+name: tests
+
+on: [push, pull_request]
+
+# This job only needs to read the code, so it gets no right to change anything.
+permissions:
+  contents: read
+
+jobs:
+  renode:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      # The long number is one exact commit. A tag like v7 could be moved to other code.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Install the compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y make curl python3-venv gcc-arm-none-eabi libnewlib-arm-none-eabi
+
+      - name: Download Renode and the Python packages
+        run: make setup
+
+      # WERROR=-Werror: here every warning of the compiler is an error.
+      - name: Build everything and run all tests
+        run: make test WERROR=-Werror
+
+      # The report shows every step of every test. Keep it also when a test fails.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: test-report
+          path: build/test_results
