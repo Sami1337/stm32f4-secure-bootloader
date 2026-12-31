@@ -1,0 +1,36 @@
+# A virtual STM32F4 Discovery board with a new chip and our bootloader on it.
+# The tests and `make demo` both start from this file.
+
+mach create "board"
+
+# This is Renode's own file for the board, with three small changes.
+machine LoadPlatformDescriptionFromString
+"""
+using "platforms/boards/stm32f4_discovery-kit.repl"
+
+// 1. After a reset the CPU reads the vector table at the start of flash. The real
+//    chip does the same when its BOOT0 pin is low.
+//    16 MIPS is close to the real speed: 16 MHz, about one instruction per tick.
+cpu:
+    InitVectorTableOffset: 0x08000000
+    PerformanceInMips: 16
+
+// 2. SysTick counts at 16 MHz too, because our code never changes the clock.
+nvic:
+    systickFrequency: 16000000
+
+// 3. Leave out Renode's start commands for this chip. They download a list of
+//    register names from another server, only to make the log look nicer.
+sysbus:
+    init:
+        Tag <0x1FFF7A10, 0x1FFF7A1B> "unique id of the chip"
+"""
+
+# Show only errors. Renode's flash model does not know the program bit, and it would
+# print a warning at every write. tests/strict_flash.py checks that bit instead.
+logLevel 3
+
+# A new chip comes with erased flash, and erased means 0xFF. Renode starts with 0.
+sysbus.flash SetRange 0 0x100000 0xFF
+
+sysbus LoadELF $ORIGIN/../build/bootloader.elf

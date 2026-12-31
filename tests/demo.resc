@@ -1,0 +1,33 @@
+# Watch the bootloader at work. Start it with: make demo
+
+include $ORIGIN/board.resc
+
+# Print what the board sends on its serial port.
+showAnalyzer sysbus.usart2
+logLevel 1 sysbus.usart2
+
+echo ""
+echo "=== 1. Version 1 is in slot A. Power on."
+sysbus LoadBinary $ORIGIN/../build/signed_v1.bin 0x08040000
+emulation RunFor "3"
+
+echo ""
+echo "=== 2. An update to version 2 waits in slot B. Restart."
+sysbus LoadBinary $ORIGIN/../build/signed_v2.bin 0x08060000
+machine Reset
+emulation RunFor "3"
+
+echo ""
+echo "=== 3. An attacker puts the old version 1 into slot B. Restart."
+sysbus LoadBinary $ORIGIN/../build/signed_v1.bin 0x08060000
+machine Reset
+emulation RunFor "3"
+
+echo ""
+echo "=== 4. An image with the wrong key in both slots. Restart."
+sysbus LoadBinary $ORIGIN/../build/wrong_key_v2.bin 0x08040000
+sysbus LoadBinary $ORIGIN/../build/wrong_key_v2.bin 0x08060000
+machine Reset
+emulation RunFor "3"
+
+quit
