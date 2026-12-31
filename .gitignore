@@ -1,0 +1,10 @@
+# Private keys. Never publish them.
+keys/
+*.pem
+
+# Files that make and tools/setup.sh create again at any time.
+build/
+.tools/
+
+# macOS puts this file into every folder that you open.
+.DS_Store
