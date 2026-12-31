@@ -34,7 +34,7 @@ A slot is good if its image has a correct signature and a version that is still 
 Three commands, in the folder of this project, on Ubuntu 24.04:
 
 ```sh
-sudo apt install -y make curl python3-venv gcc-arm-none-eabi libnewlib-arm-none-eabi
+sudo apt install -y --no-install-recommends make curl python3-venv gcc-arm-none-eabi libnewlib-arm-none-eabi
 make setup
 make test
 ```
